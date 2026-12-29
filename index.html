@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crop Timer PWA</title>
+<link rel="manifest" href='data:application/json;utf8,{"name":"Crop Timer","short_name":"CropTimer","start_url":"/","display":"standalone","background_color":"#0d0f12","theme_color":"#10B981","icons":[{"src":"data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 24 24" fill="%2310B981"><circle cx="12" cy="12" r="10"/></svg>","sizes":"192x192","type":"image/svg+xml"}]}'>
+<style>
+  :root {
+    --bg-color: #0d0f12;
+    --card-bg: #161920;
+    --text-primary: #f0f4f8;
+    --text-secondary: #8a99ad;
+    --accent-color: #10B981;
+    --accent-glow: rgba(16, 185, 129, 0.2);
+  }
+
+  body {
+    background-color: var(--bg-color);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 20px;
+    box-sizing: border-box;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 450px;
+  }
+
+  h1 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 24px;
+    text-align: center;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+  }
+
+  .timer-card {
+    background: var(--card-bg);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.05);
+    transition: transform 0.2s ease;
+  }
+
+  .timer-card.active {
+    border-color: rgba(16, 185, 129, 0.3);
+    box-shadow: 0 0 25px var(--accent-glow);
+  }
+
+  .timer-info {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .timer-name {
+    font-size: 1.1rem;
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+
+  .timer-duration {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+
+  .timer-display {
+    font-family: monospace;
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--text-primary);
+    margin: 0 16px;
+  }
+
+  .progress-ring {
+    width: 60px;
+    height: 60px;
+    flex-shrink: 0;
+  }
+
+  .progress-ring__circle {
+    transition: stroke-dashoffset 0.35s;
+    transform: rotate(-90deg);
+    transform-origin: 50% 50%;
+  }
+
+  .action-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+  }
+
+  .action-btn:hover {
+    background: rgba(255,255,255,0.1);
+  }
+
+  .action-btn svg {
+    width: 24px;
+    height: 24px;
+    fill: currentColor;
+    color: var(--accent-color);
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>รอบเก็บเกี่ยว</h1>
+
+  <!-- 1 Hr Timer -->
+  <div class="timer-card" id="card-1h">
+    <div class="timer-info">
+      <span class="timer-name">รอบที่ 1</span>
+      <span class="timer-duration">1 ชั่วโมง</span>
+    </div>
+    <div class="timer-display" id="display-1h">01:00:00</div>
+    <svg class="progress-ring" width="60" height="60">
+      <circle class="progress-ring__circle" stroke="#2a303c" stroke-width="4" fill="transparent" r="26" cx="30" cy="30"/>
+      <circle class="progress-ring__circle" stroke="#10B981" stroke-width="4" fill="transparent" r="26" cx="30" cy="30" stroke-dasharray="163.36" stroke-dashoffset="0" id="ring-1h"/>
+    </svg>
+    <button class="action-btn" onclick="toggleTimer('1h', 3600)">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+  </div>
+
+  <!-- 45 Min Timer -->
+  <div class="timer-card" id="card-45m">
+    <div class="timer-info">
+      <span class="timer-name">รอบที่ 2</span>
+      <span class="timer-duration">45 นาที</span>
+    </div>
+    <div class="timer-display" id="display-45m">00:45:00</div>
+    <svg class="progress-ring" width="60" height="60">
+      <circle class="progress-ring__circle" stroke="#2a303c" stroke-width="4" fill="transparent" r="26" cx="30" cy="30"/>
+      <circle class="progress-ring__circle" stroke="#3b82f6" stroke-width="4" fill="transparent" r="26" cx="30" cy="30" stroke-dasharray="163.36" stroke-dashoffset="0" id="ring-45m"/>
+    </svg>
+    <button class="action-btn" onclick="toggleTimer('45m', 2700)">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+  </div>
+
+  <!-- 30 Min Timer -->
+  <div class="timer-card" id="card-30m">
+    <div class="timer-info">
+      <span class="timer-name">รอบที่ 3</span>
+      <span class="timer-duration">30 นาที</span>
+    </div>
+    <div class="timer-display" id="display-30m">00:30:00</div>
+    <svg class="progress-ring" width="60" height="60">
+      <circle class="progress-ring__circle" stroke="#2a303c" stroke-width="4" fill="transparent" r="26" cx="30" cy="30"/>
+      <circle class="progress-ring__circle" stroke="#8b5cf6" stroke-width="4" fill="transparent" r="26" cx="30" cy="30" stroke-dasharray="163.36" stroke-dashoffset="0" id="ring-30m"/>
+    </svg>
+    <button class="action-btn" onclick="toggleTimer('30m', 1800)">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('data:text/javascript,' + encodeURIComponent(`
+        self.addEventListener('install', (e) => self.skipWaiting());
+        self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+        self.addEventListener('fetch', (e) => e.respondWith(fetch(e.request)));
+      `)).catch(() => {});
+    });
+  }
+
+  const timers = {
+    '1h': { total: 3600, rem: 3600, interval: null, active: false },
+    '45m': { total: 2700, rem: 2700, interval: null, active: false },
+    '30m': { total: 1800, rem: 1800, interval: null, active: false }
+  };
+
+  function playAlertSound() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 1.5);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 1.5);
+    } catch (e) {}
+  }
+
+  function updateDisplay(id) {
+    const t = timers[id];
+    const hrs = Math.floor(t.rem / 3600);
+    const mins = Math.floor((t.rem % 3600) / 60);
+    const secs = t.rem % 60;
+    document.getElementById(`display-${id}`).textContent = 
+      `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+
+    const circle = document.getElementById(`ring-${id}`);
+    const radius = circle.r.baseVal.value;
+    const circumference = 2 * Math.PI * radius;
+    const offset = circumference - (t.rem / t.total) * circumference;
+    circle.style.strokeDashoffset = offset;
+  }
+
+  function toggleTimer(id, duration) {
+    const t = timers[id];
+    const card = document.getElementById(`card-${id}`);
+
+    if (t.active) {
+      clearInterval(t.interval);
+      t.active = false;
+      card.classList.remove('active');
+    } else {
+      card.classList.add('active');
+      t.active = true;
+      t.interval = setInterval(() => {
+        if (t.rem > 0) {
+          t.rem--;
+          updateDisplay(id);
+        } else {
+          clearInterval(t.interval);
+          t.active = false;
+          card.classList.remove('active');
+          playAlertSound();
+          alert(`ครบเวลา ${id} แล้ว!`);
+          t.rem = duration;
+          updateDisplay(id);
+        }
+      }, 1000);
+    }
+  }
+
+  Object.keys(timers).forEach(updateDisplay);
+</script>
+
+</body>
+</html>
