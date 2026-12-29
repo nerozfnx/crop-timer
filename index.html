@@ -463,7 +463,15 @@
         </div>
       </div>
 
-      <button type="button" class="icon-btn primary" id="addBtn">+ เพิ่มรอบ</button>
+      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+        <button type="button" class="icon-btn" id="notifyBtn" title="เปิดการแจ้งเตือน" aria-label="เปิดการแจ้งเตือน">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn primary" id="addBtn">+ เพิ่มรอบ</button>
+      </div>
     </header>
 
     <div class="install-banner" id="installBanner">
@@ -520,11 +528,68 @@
   </div>
 
   <script>
-    // Register real Service Worker for PWA install
+    // Register real Service Worker for PWA install (auto-update & Network-First)
+    let swReg = null;
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+          swReg = reg;
+          reg.update().catch(() => {});
+        }).catch(() => {});
       });
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+    }
+
+    // System Notification permission button & trigger
+    const notifyBtn = document.getElementById('notifyBtn');
+    function updateNotifyUI() {
+      if (!('Notification' in window)) {
+        notifyBtn.style.display = 'none';
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        notifyBtn.classList.add('primary');
+        notifyBtn.title = 'เปิดการแจ้งเตือนแล้ว';
+      } else {
+        notifyBtn.classList.remove('primary');
+        notifyBtn.title = 'แตะเพื่อเปิดการแจ้งเตือน';
+      }
+    }
+    updateNotifyUI();
+
+    notifyBtn.addEventListener('click', async () => {
+      if (!('Notification' in window)) return;
+      try {
+        const perm = await Notification.requestPermission();
+        updateNotifyUI();
+        if (perm === 'granted') {
+          showSystemNotification('เปิดแจ้งเตือนสำเร็จ', 'เมื่อครบรอบเก็บเกี่ยว ระบบจะแจ้งเตือนให้ทราบทันที');
+        }
+      } catch {}
+    });
+
+    function showSystemNotification(title, body) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const opts = {
+        body,
+        icon: './icon-192.png',
+        badge: './icon-192.png',
+        vibrate: [200, 100, 200, 100, 300],
+        tag: 'crop-timer-done',
+        renotify: true
+      };
+      if (swReg && typeof swReg.showNotification === 'function') {
+        swReg.showNotification(title, opts).catch(() => {
+          try { new Notification(title, opts); } catch {}
+        });
+      } else {
+        try { new Notification(title, opts); } catch {}
+      }
     }
 
     // Handle native install prompt on Android Chrome
@@ -764,6 +829,9 @@
     }
 
     setInterval(updateLive, 250);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) updateLive();
+    });
 
     // Alarm modal
     const alarmModal = document.getElementById('alarmModal');
@@ -771,9 +839,11 @@
 
     function openAlarm(t) {
       ringingId = t.id;
-      alarmText.textContent = `${t.name} (${formatLabelDuration(t.totalSec)})`;
+      const desc = `${t.name} (${formatLabelDuration(t.totalSec)})`;
+      alarmText.textContent = desc;
       alarmModal.classList.add('open');
       playChime();
+      showSystemNotification('ครบเวลาเก็บเกี่ยวแล้ว! 🌿', desc);
       clearInterval(alarmLoop);
       alarmLoop = setInterval(() => {
         if (!ringingId) return clearInterval(alarmLoop);
